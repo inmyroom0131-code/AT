@@ -1046,7 +1046,6 @@ function renderPack(){
   const dlBtn = $('dlHtmlPack');
   if(dlBtn) dlBtn.addEventListener('click', exportHtmlWithState);
 }
-renderPack();
 
 // 4. 여행정보 탭
 $('p-info').innerHTML =
@@ -1165,7 +1164,6 @@ function renderBudget(){
 
   $('dlHtmlBudget').addEventListener('click', exportHtmlWithState);
 }
-renderBudget();
 
 // 7. 정산 탭 (월별 정산내역 + 여행 후 잔여 정산 항목 입력·수정·추가·삭제 가능)
 const ACC='국민은행 629302-01-143664 권민철';
@@ -1294,7 +1292,6 @@ function renderPay(){
 
   $('dlHtmlPay').addEventListener('click', exportHtmlWithState);
 }
-renderPay();
 
 function exportHtmlWithState(){
   const serialized = JSON.stringify(state).replace(/</g, '\\u003c');
@@ -1483,6 +1480,40 @@ photoViewer.addEventListener('click', event => {
   if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) photoViewer.close();
 });
 photoViewer.addEventListener('close', () => enlargedPhoto.removeAttribute('src'));
+
+(() => {
+ const embeddedUrl = ''; // DEPLOYMENT_URL
+ const storageKey='australia-trip-sheet-webapp-v1';
+ let url=embeddedUrl;
+ try{url=url||localStorage.getItem(storageKey)||''}catch{}
+ const valid=u=>/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u);
+ if(!valid(url))url='';
+ const tabs={budget:['전체예산',1721894046],pay:['정산',1763678040],pack:['사전 준비물',1675355772]};
+ let frame;
+ function openTab(k){
+   frame?.remove();
+   if(!Object.hasOwn(tabs,k))return;
+   const [name,gid]=tabs[k],pane=document.getElementById('p-'+k);
+   pane.innerHTML='<div class="card"><div class="sub-h"></div><p class="sync-note"></p><p><a class="route-link source" target="_blank" rel="noopener">원본 시트 열기 ↗</a></p><div class="sheet-view"></div><details><summary>구글 시트 연결 설정</summary><p>설치 안내에 따라 발급받은 웹 앱 주소를 입력하세요.</p><input type="url" class="edit-input endpoint" aria-label="구글 웹 앱 주소" placeholder="https://script.google.com/macros/s/…/exec" style="width:min(100%,520px)"><button class="btn-mini connect">연결 주소 적용</button> <button class="btn-mini download">연결 주소가 포함된 HTML 저장</button><p role="status" class="result"></p></details></div>';
+   const q=s=>pane.querySelector(s);
+   q('.sub-h').textContent=name;q('.source').href='https://docs.google.com/spreadsheets/d/1hpnbhthThQM-QG8mRACi4-Ngr1sDecoWQn5lhYj-JF8/edit?gid='+gid+'#gid='+gid;
+   q('.endpoint').value=url;q('.download').disabled=!url;
+   q('.connect').onclick=()=>{const next=q('.endpoint').value.trim();
+     if(!valid(next)){q('.result').textContent='배포 주소는 script.google.com으로 시작하고 /exec로 끝나야 합니다.';return}
+     url=next;try{localStorage.setItem(storageKey,url)}catch{}openTab(k)};
+   q('.download').onclick=()=>{
+     const source=guideSource.replace("const embeddedUrl = ''; // DEPLOYMENT_URL","const embeddedUrl = '"+url+"'; // DEPLOYMENT_URL")
+       .replace(/const embeddedUrl = 'https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec'; \/\/ DEPLOYMENT_URL/,"const embeddedUrl = '"+url+"'; // DEPLOYMENT_URL");
+     const link=document.createElement('a'),blob=URL.createObjectURL(new Blob(['<!doctype html>\n',source],{type:'text/html;charset=utf-8'}));link.href=blob;link.download='index.html';link.click();setTimeout(()=>URL.revokeObjectURL(blob),1000);
+   };
+   if(!url){q('.sync-note').textContent='연결 대기 중 · 최초 1회 웹 앱 주소를 등록해 주세요.';q('details').open=true;return}
+   const destination=url+'?tab='+k;
+   q('.sync-note').textContent='셀을 선택하고 저장하면 원본에 반영됩니다. 시트 변경 사항은 편집을 마친 뒤 15초 간격으로 확인합니다.';
+   const link=document.createElement('a');link.textContent='편집창 새 창에서 열기 ↗';link.className='route-link';link.href=destination;link.target='_blank';link.rel='noopener';
+   q('.source').after(document.createTextNode('　'),link);frame=document.createElement('iframe');frame.title=name+' 편집';frame.src=destination;frame.style='width:100%;height:72vh;border:1px solid #bfccd5;border-radius:12px;background:white';q('.sheet-view').append(frame);
+ }
+ document.querySelectorAll('button.tab').forEach(b=>b.addEventListener('click',()=>openTab(b.dataset.t)));
+})();
 
 </script>
 </body>
