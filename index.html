@@ -497,6 +497,18 @@ main.wrap{padding-top:20px;padding-bottom:16px}
 .photo-bar strong{line-height:1.4;font-size:16px}.photo-close{flex:none;cursor:pointer;border:1px solid #bdbfb4;background:#fff;color:#233a30;border-radius:24px;min-height:44px;padding:0 15px;font:inherit}
 #photo-full{display:block;width:100%;height:auto;max-height:70vh;max-height:70dvh;object-fit:contain}
 body:has(#photo-view[open]){overflow:hidden}
+
+.import-wrap{max-width:920px;margin:0 auto;padding:8px clamp(12px,3vw,28px) 0;display:flex;align-items:center;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+#import-sheets{border:none;border-radius:999px;padding:9px 17px;background:var(--pri);color:white;font:inherit;font-size:13px;font-weight:750;cursor:pointer}
+#import-sheets:disabled{opacity:.68;cursor:progress}#import-result{font-size:12px;color:var(--sub);margin:0}
+.reader-tabs{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 12px}
+.reader-tabs button{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--sub);border-radius:99px;padding:7px 13px;cursor:pointer}
+.reader-tabs button[aria-pressed=true]{background:var(--pri);color:#fff;border-color:var(--pri)}
+.read-row{align-items:flex-start}.read-row .dd,.read-row b{white-space:pre-line;overflow-wrap:anywhere}
+.read-value{font-weight:750;color:var(--pri);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.read-photo{margin:0 0 10px}.read-photo .stay-thumb{width:128px;height:82px;object-fit:cover}
+.guide-more>summary,.card details>summary{cursor:pointer;font-weight:700;color:var(--sub);padding:10px 0}
+@media(max-width:550px){.import-wrap{justify-content:flex-start}#import-sheets{font-size:12px;padding:7px 13px}.reader-tabs{gap:5px}.reader-tabs button{font-size:12px}}
 </style>
 </head>
 <body id="top">
@@ -515,6 +527,7 @@ body:has(#photo-view[open]){overflow:hidden}
 </header>
 
 <nav>
+<div class="import-wrap"><button id="import-sheets" type="button">구글시트 데이터 불러오기</button><p id="import-result" role="status" hidden></p></div>
   <div class="tabs" id="tabs">
     <button type="button" class="tab on" data-t="plan">📅 일정</button>
     <button type="button" class="tab" data-t="stay">🏨 숙소</button>
@@ -754,32 +767,6 @@ const stays=[
 }
 ];
 
-const defaultShared=[
-  ['와사비','1개','스테이크'],
-  ['간장','1개',''],
-  ['고춧가루','1팩',''],
-  ['자른당면','1팩',''],
-  ['참기름','1개','비빔밥'],
-  ['누룽지','여러 개','누룽지탕 (고기 성분·스프 불가, 컵라면 X)'],
-  ['고추장(일반)','1개','우동볶이 및 기타'],
-  ['김자반','3개','비빔밥'],
-  ['캔김치(일반/볶음김치)','1인 6개','김치볶음밥'],
-  ['깻잎캔·콩자반·무말랭이 등 식물성','1인 4개','반찬'],
-  ['세탁세제 (가루/시트지)','1개','담당: 미식여행'],
-  ['비상약','전체','전원']
-];
-
-const defaultMust=[
-  '여권','여권사본 및 여권사진 2매','항공권 이티켓 인쇄본 또는 캡쳐본',
-  '트래블카드 및 신용카드 (가급적 마스터/비자)','개인 세면용품',
-  '속옷 & 양말 (4~5일 기준, 세탁기 사용 가능)',
-  '비상약 (타이레놀, 지사제, 감기약, 반창고, 소화제, 각자 먹는 약 등)',
-  '선크림, 모자, 선글라스, 팔토시','수영복 또는 래시가드',
-  '개인 스노쿨링 마스크 & 스노쿨 (로트네스트 오리발만 현장 대여 시 필수)',
-  '우산 또는 양산','얇은 경량 파카 또는 플리스','바람막이 점퍼',
-  '긴팔, 긴바지','반팔, 반바지','멀티 어댑터 (필수)'
-];
-
 const weather=[['인천','영하'],['시드니','20~26°C'],['멜버른','14~26°C'],['호바트','13~23°C'],['퍼스','18~31°C (일몰 19:00 전후)'],['싱가포르','24~31°C']];
 const wear=[
   ['시드니 & 멜버른','낮엔 덥지만 아침저녁·해안가는 선선/바람. 반팔·린넨 위주 + 바람막이/가디건(필수). 많이 걷기 때문에 편한 운동화.'],
@@ -823,90 +810,6 @@ const pass=[
   ['퍼스','로트네스트 아일랜드 왕복 페리','1인 53,893원 (2/15 B Shed ↔ Thomson Bay)'],
   ['퍼스','로트네스트 아일랜드 버스(Island Explorer)','현지 결제']
 ];
-
-const defaultBud = [
-  ['렌트카 (사전납부)', 46689, '트립닷컴 · 사전결제 · 전체 280,134원'],
-  ['렌트카 (현지납부)', 15410, '트립닷컴 · 현지결제 · 98AUD · 전체 92,461원'],
-  ['풀커버리지 보험 (렌트카)', 7360, '렌탈커버닷컴 · 사전결제 · 18AUD · 전체 44,157원'],
-  ['운전자 추가', 2867, '현장결제 · 전체 17,204원'],
-  ['유류비', 13333, '현지 · 전체 80,000원'],
-  ['태즈메이니아 홀리데이 차량 패스', 15000, '트립닷컴 · 전체 90,000원'],
-  ['블루마운틴 당일 여행 (왕복 기차+우버+식사+차)', 55000, '트립닷컴'],
-  ['보노롱 와일드라이프 보호구역 입장권', 31244, '트립닷컴 · 사전예약 · 전체 187,466원 (웜뱃 체험 2인은 별도 정산)'],
-  ['씨닉월드 디스커버리 패스', 62739, '트립닷컴 · 64AUD'],
-  ['서호주 북부 피나클스 당일 별빛투어', 176140, '트립닷컴'],
-  ['로트네스트섬 왕복페리', 53893, '2/15 B Shed ↔ Thomson Bay 왕복 페리'],
-  ['로트네스트섬 버스', null, '현지 결제 (Island Explorer)'],
-  ['시드니 공항→시내 (맥시 택시)', 17076, '현지 · 전체 85,382원'],
-  ['숙소→시드니 공항 (우버 2대)', 20000, '현지'],
-  ['멜버른 공항→숙소 (우버)', 21667, '현지 · 전체 130,000원'],
-  ['숙소→멜버른 공항 (우버)', 21667, '현지 · 전체 130,000원'],
-  ['퍼스 공항→숙소 (우버)', 15000, '현지 · 전체 90,000원'],
-  ['숙소→퍼스 공항 (우버)', 15000, '현지 · 전체 90,000원'],
-  ['국내선 시드니→멜버른 (콴타스)', 180693, '사전발권 완료 · 전체 903,465원'],
-  ['국내선 멜버른→호바트 (젯스타)', 130021, '사전발권 완료 · 전체 780,123원'],
-  ['국내선 호바트→퍼스 (콴타스)', 470689, '사전발권 완료 · 전체 2,824,136원'],
-  ['숙박비', 1171793, '전체 일정 · 사전예약'],
-  ['마트 장보기', 400000, '현지 (예상)'],
-  ['외식비', 500000, '현지 (예상)'],
-  ['항공료', 1400000, '사전발권']
-];
-
-const defaultMonthlyPay = [
-  ['10월', '호주 국내선, 렌트카', 835452],
-  ['11월', '보노롱 보호소 입장권, 퍼스&시드니 숙소', 749995],
-  ['12월', '', null],
-  ['1월', '', null],
-  ['2월', '', null]
-];
-
-const defaultPostPay = [
-  ['유류비', null, ''],
-  ['운전자 추가비', null, ''],
-  ['주차비', null, ''],
-  ['식비', null, ''],
-  ['입장료', null, ''],
-  ['기타', null, '']
-];
-
-const EMBEDDED_STATE = null;
-const STORAGE_KEY = 'au_guide_state_v2';
-
-function everyoneBrings(name){
-  return name === '비상약' || name === '캔김치' || name === '캔김치(일반/볶음김치)';
-}
-
-function loadState(){
-  let base = EMBEDDED_STATE ? JSON.parse(JSON.stringify(EMBEDDED_STATE)) : {
-    bud: defaultBud.map(x=>[x[0], x[1], x[2]]),
-    monthlyPay: defaultMonthlyPay.map(x=>[x[0], x[1], x[2]]),
-    postPay: defaultPostPay.map(x=>[x[0], x[1], x[2]]),
-    shared: defaultShared.map(x=>[x[0], x[1], x[2], '']),
-    must: defaultMust.map(x=>({ name: x, checked: false }))
-  };
-  try{
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if(raw){
-      const saved = JSON.parse(raw);
-      if(Array.isArray(saved.bud)) base.bud = saved.bud;
-      if(Array.isArray(saved.monthlyPay)) base.monthlyPay = saved.monthlyPay;
-      if(Array.isArray(saved.postPay)) base.postPay = saved.postPay;
-      if(Array.isArray(saved.shared)) base.shared = saved.shared;
-      if(Array.isArray(saved.must)) base.must = saved.must;
-    }
-  }catch(e){}
-  for(const item of base.shared){
-    if(everyoneBrings(item[0])) item[3] = '모두';
-  }
-  return base;
-}
-
-// 입력값을 저장할 때 화면에 그려진 이미지까지 중복 저장하지 않도록 원본을 보관합니다.
-const guideSource = document.documentElement.outerHTML;
-let state = loadState();
-function saveState(){
-  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }catch(e){}
-}
 
 const $ = id => document.getElementById(id);
 const won = n => Number(n).toLocaleString('ko-KR') + '원';
@@ -968,85 +871,6 @@ $('p-stay').innerHTML = stays.map(s=>{
   </div>`;
 }).join('');
 
-// 3. 준비물 탭 (공용 사전 준비물: 가져올 사람 입력 + 추가/삭제, 필수 준비물 체크리스트: 체크 + 추가/삭제)
-function renderPack(){
-  const sharedHtml = state.shared.map(([a,q,u,who], idx)=>{
-    return `<div class="item">
-      <div class="item-main"><b>${esc(a)}</b>${q?` <span class="dd">(${esc(q)})</span>`:''}${u?`<br><span class="dd">${esc(u)}</span>`:''}</div>
-      <div class="amt-wrap">
-        ${everyoneBrings(a) ? '<strong aria-label="가져올 사람 모두">모두</strong>' : `<input type="text" class="edit-input who" data-sh-who="${idx}" value="${esc(who||'')}" placeholder="가져올 사람">`}
-        <button type="button" class="btn-del" data-sh-del="${idx}" aria-label="공용 준비물 삭제">삭제</button>
-      </div>
-    </div>`;
-  }).join('');
-
-  const mustHtml = state.must.map((m, i)=>{
-    return `<div class="item">
-      <label style="display:flex;gap:10px;align-items:center;flex:1 1 200px;cursor:pointer">
-        <input type="checkbox" data-m-ck="${i}" ${m.checked ? 'checked' : ''}>
-        <span>${esc(m.name)}</span>
-      </label>
-      <button type="button" class="btn-del" data-m-del="${i}" aria-label="필수 준비물 삭제">삭제</button>
-    </div>`;
-  }).join('');
-
-  $('p-pack').innerHTML =
-    `<div class="warn">💡 캔김치와 비상약은 모두 각자 챙겨 주세요. 다른 공용 준비물은 가져올 사람을 입력할 수 있고, 공용·필수 준비물 모두 항목 추가와 삭제가 가능합니다. 변경 내용은 자동 저장되며 HTML 파일로도 다운로드할 수 있습니다.</div>
-    <div style="display:flex;justify-content:flex-end;margin-bottom:12px">
-      <button type="button" class="btn-pri" id="dlHtmlPack">💾 입력값 저장된 HTML 다운로드</button>
-    </div>
-    <div class="card">
-      <div class="sub-h">🍚 공용 사전 준비물</div>
-      ${sharedHtml}
-      <div class="add-bar">
-        <input type="text" class="edit-input add-title" id="newShName" placeholder="공용 준비물명 (예: 햇반)">
-        <input type="text" class="edit-input add-sub" id="newShQty" placeholder="수량 (예: 6개)">
-        <input type="text" class="edit-input add-sub" id="newShMemo" placeholder="용도/메모">
-        <button type="button" class="btn-mini" id="addShBtn">+ 추가</button>
-      </div>
-    </div>
-    <div class="card">
-      <div class="sub-h">✅ 필수 준비물 체크리스트</div>
-      ${mustHtml}
-      <div class="add-bar">
-        <input type="text" class="edit-input add-title" id="newMustName" placeholder="새 필수 준비물 입력">
-        <button type="button" class="btn-mini" id="addMustBtn">+ 추가</button>
-      </div>
-    </div>
-    <div class="warn">💡 숙소별 비품은 예약한 객실 안내를 확인하세요.</div>`;
-
-  $('p-pack').querySelectorAll('[data-sh-who]').forEach(inp=>{
-    inp.addEventListener('input', ()=>{ state.shared[Number(inp.dataset.shWho)][3] = inp.value; saveState(); });
-  });
-  $('p-pack').querySelectorAll('[data-sh-del]').forEach(btn=>{
-    btn.addEventListener('click', ()=>{ state.shared.splice(Number(btn.dataset.shDel), 1); saveState(); renderPack(); });
-  });
-  $('addShBtn').addEventListener('click', ()=>{
-    const n = $('newShName').value.trim();
-    if(!n) return;
-    state.shared.push([n, $('newShQty').value.trim(), $('newShMemo').value.trim(), everyoneBrings(n) ? '모두' : '']);
-    saveState();
-    renderPack();
-  });
-
-  $('p-pack').querySelectorAll('[data-m-ck]').forEach(cb=>{
-    cb.addEventListener('change', ()=>{ state.must[Number(cb.dataset.mCk)].checked = cb.checked; saveState(); });
-  });
-  $('p-pack').querySelectorAll('[data-m-del]').forEach(btn=>{
-    btn.addEventListener('click', ()=>{ state.must.splice(Number(btn.dataset.mDel), 1); saveState(); renderPack(); });
-  });
-  $('addMustBtn').addEventListener('click', ()=>{
-    const n = $('newMustName').value.trim();
-    if(!n) return;
-    state.must.push({ name: n, checked: false });
-    saveState();
-    renderPack();
-  });
-
-  const dlBtn = $('dlHtmlPack');
-  if(dlBtn) dlBtn.addEventListener('click', exportHtmlWithState);
-}
-
 // 4. 여행정보 탭
 $('p-info').innerHTML =
   `<div class="warn">☀️ 호주는 오존층이 얇아 화상 위험이 큽니다. SPF 50+ 선크림을 수시로 덧바르세요. 호주는 I형(삼각 3구) 플러그라 멀티 어댑터가 필수예요.</div>
@@ -1078,232 +902,6 @@ $('p-food').innerHTML =
     return `<div class="card"><div class="sub-h">📍 ${c} 맛집 · 커피</div>${items}</div>`;
   }).join('') +
   `<div class="card"><div class="sub-h">🎟️ 패스 · 입장권 · 투어</div>${pass.map(p=>`<div class="item" style="display:block"><span class="tag">${p[0]}</span> <b>${p[1]}</b><br><span class="dd">${p[2]}</span></div>`).join('')}</div>`;
-
-// 6. 예산 탭 (입력·수정 + 항목 추가·삭제 가능)
-function renderBudget(){
-  const totalWon = state.bud.reduce((sum, row) => sum + (row[1] == null || isNaN(row[1]) ? 0 : Number(row[1])), 0);
-  const rowsHtml = state.bud.map(([name, amt, memo], idx)=>{
-    const numVal = (amt == null || isNaN(amt)) ? '' : String(amt);
-    const isLocalBus = String(name).includes('로트네스트섬 버스') && numVal === '';
-    return `<div class="item">
-      <div class="item-main">
-        <b>${esc(name)}</b><br>
-        <input type="text" class="edit-input memo" style="margin-top:4px;width:100%;max-width:320px" data-bud-memo="${idx}" value="${esc(memo||'')}" placeholder="메모/결제방식 입력">
-      </div>
-      <div class="amt-wrap">
-        <input type="number" min="0" step="1" class="edit-input num" data-bud-amt="${idx}" value="${numVal}" placeholder="${isLocalBus ? '현지 결제' : '금액 입력'}">
-        <span style="font-size:12.5px;font-weight:700;color:var(--sub)">원</span>
-        <button type="button" class="btn-del" data-bud-del="${idx}" aria-label="예산 항목 삭제">삭제</button>
-      </div>
-    </div>`;
-  }).join('');
-
-  $('p-budget').innerHTML =
-    `<div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-        <div class="sub-h" style="margin:0">💰 1인당 예상 예산 (입력·수정·추가·삭제 가능)</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap">
-          <button type="button" class="btn-mini" id="resetBudget">기본값 복원</button>
-          <button type="button" class="btn-pri" id="dlHtmlBudget">💾 HTML 저장</button>
-        </div>
-      </div>
-      <p class='row' style="margin-bottom:8px">로트네스트섬 왕복페리는 53,893원, 로트네스트섬 버스는 현지 결제로 반영되어 있습니다. 항목 추가·삭제 및 금액·메모 수정이 가능합니다. <a class='route-link' href='https://docs.google.com/spreadsheets/d/1hpnbhthThQM-QG8mRACi4-Ngr1sDecoWQn5lhYj-JF8/edit?gid=1721894046#gid=1721894046' target='_blank' rel='noopener'>전체예산 원본 ↗</a></p>
-      ${rowsHtml}
-      <div class="add-bar">
-        <input type="text" class="edit-input add-title" id="newBudName" placeholder="새 예산 항목명">
-        <input type="number" min="0" step="1" class="edit-input num" id="newBudAmt" placeholder="금액(원)">
-        <input type="text" class="edit-input add-sub" id="newBudMemo" placeholder="메모 (예: 현지 결제)">
-        <button type="button" class="btn-mini" id="addBudBtn">+ 항목 추가</button>
-      </div>
-      <div class="tot"><span>1인당 총예산</span><span id="budgetTotalDisplay">${won(totalWon)}</span></div>
-    </div>
-    <div class="warn">💵 예상 현지 사용 예산: 100~150만원</div>`;
-
-  $('p-budget').querySelectorAll('[data-bud-amt]').forEach(inp=>{
-    inp.addEventListener('input', ()=>{
-      const idx = Number(inp.dataset.budAmt);
-      const v = inp.value.trim();
-      state.bud[idx][1] = v === '' ? null : Number(v);
-      saveState();
-      const nextSum = state.bud.reduce((s, r) => s + (r[1] == null || isNaN(r[1]) ? 0 : Number(r[1])), 0);
-      $('budgetTotalDisplay').textContent = won(nextSum);
-    });
-  });
-
-  $('p-budget').querySelectorAll('[data-bud-memo]').forEach(inp=>{
-    inp.addEventListener('input', ()=>{
-      state.bud[Number(inp.dataset.budMemo)][2] = inp.value;
-      saveState();
-    });
-  });
-
-  $('p-budget').querySelectorAll('[data-bud-del]').forEach(btn=>{
-    btn.addEventListener('click', ()=>{
-      state.bud.splice(Number(btn.dataset.budDel), 1);
-      saveState();
-      renderBudget();
-    });
-  });
-
-  $('addBudBtn').addEventListener('click', ()=>{
-    const n = $('newBudName').value.trim();
-    if(!n) return;
-    const rawAmt = $('newBudAmt').value.trim();
-    const amt = rawAmt === '' ? null : Number(rawAmt);
-    const memo = $('newBudMemo').value.trim();
-    state.bud.push([n, amt, memo]);
-    saveState();
-    renderBudget();
-  });
-
-  $('resetBudget').addEventListener('click', ()=>{
-    state.bud = defaultBud.map(x=>[x[0], x[1], x[2]]);
-    saveState();
-    renderBudget();
-  });
-
-  $('dlHtmlBudget').addEventListener('click', exportHtmlWithState);
-}
-
-// 7. 정산 탭 (월별 정산내역 + 여행 후 잔여 정산 항목 입력·수정·추가·삭제 가능)
-const ACC='국민은행 629302-01-143664 권민철';
-
-function renderPay(){
-  const paySum = state.monthlyPay.reduce((t, r) => t + (r[2] == null || isNaN(r[2]) ? 0 : Number(r[2])), 0);
-  const postSum = state.postPay.reduce((t, r) => t + (r[1] == null || isNaN(r[1]) ? 0 : Number(r[1])), 0);
-
-  const monthlyHtml = state.monthlyPay.map(([m, d, a], idx)=>{
-    const amtVal = (a == null || isNaN(a)) ? '' : String(a);
-    return `<div class="item">
-      <div class="item-main">
-        <b>${esc(m)}</b><br>
-        <input type="text" class="edit-input memo" style="margin-top:4px;width:100%;max-width:300px" data-pay-desc="${idx}" value="${esc(d||'')}" placeholder="정산 내역 입력">
-      </div>
-      <div class="amt-wrap">
-        <input type="number" min="0" step="1" class="edit-input num" data-pay-amt="${idx}" value="${amtVal}" placeholder="금액 입력">
-        <span style="font-size:12.5px;font-weight:700;color:var(--sub)">원</span>
-      </div>
-    </div>`;
-  }).join('');
-
-  const postHtml = state.postPay.map(([m, a, note], idx)=>{
-    const amtVal = (a == null || isNaN(a)) ? '' : String(a);
-    return `<div class="item">
-      <div class="item-main">
-        <b>${esc(m)}</b><br>
-        <input type="text" class="edit-input memo" style="margin-top:4px;width:100%;max-width:280px" data-post-note="${idx}" value="${esc(note||'')}" placeholder="정산 메모 (예: 6인 합계·비고)">
-      </div>
-      <div class="amt-wrap">
-        <input type="number" min="0" step="1" class="edit-input num" data-post-amt="${idx}" value="${amtVal}" placeholder="금액 입력">
-        <span style="font-size:12.5px;font-weight:700;color:var(--sub)">원</span>
-        <button type="button" class="btn-del" data-post-del="${idx}" aria-label="잔여 정산 항목 삭제">삭제</button>
-      </div>
-    </div>`;
-  }).join('');
-
-  $('p-pay').innerHTML =
-    `<div class="bank">
-      <div style="font-size:12px;opacity:.88">사전 정산 계좌</div>
-      <div style="font-size:17px;font-weight:800;margin-top:2px">호주 여행 정산 전용 계좌</div>
-      <div class="acc"><span>${ACC}</span><button type="button" class="cp" id="cp">복사</button></div>
-      <div style="font-size:12px;opacity:.88;margin-top:8px">또는 카카오페이 송금 가능</div>
-    </div>
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-        <div class="sub-h" style="margin:0">🗓️ 월별 정산 내역 (누구나 입력·수정 가능)</div>
-        <button type="button" class="btn-pri" id="dlHtmlPay">💾 입력값 저장된 HTML 다운로드</button>
-      </div>
-      ${monthlyHtml}
-      <div class="tot"><span>사전 정산 누적 합계</span><span id="payTotalDisplay">${won(paySum)}</span></div>
-    </div>
-    <div class="card">
-      <div class="sub-h">🏁 여행 후 잔여 정산 항목 (입력·수정·추가·삭제 가능)</div>
-      ${postHtml}
-      <div class="add-bar">
-        <input type="text" class="edit-input add-title" id="newPostName" placeholder="새 잔여 정산 항목명">
-        <input type="number" min="0" step="1" class="edit-input num" id="newPostAmt" placeholder="금액(원)">
-        <input type="text" class="edit-input add-sub" id="newPostNote" placeholder="메모">
-        <button type="button" class="btn-mini" id="addPostBtn">+ 항목 추가</button>
-      </div>
-      <div class="tot"><span>여행 후 잔여 정산 합계</span><span id="postTotalDisplay">${won(postSum)}</span></div>
-    </div>
-    <div class="card info">
-      <div class="sub-h">💳 경비 안내</div>
-      <p>개인 비용은 트래블로그/트래블월렛 카드로 충전해 현지 인출하거나 사전 환전합니다.</p>
-      <p>공동 비용은 공동 트래블로그 카드 또는 공용카드로 한화 입금 후 사용합니다 (현금 일부 인출).</p>
-    </div>`;
-
-  $('cp').addEventListener('click',()=>{
-    const f=()=>{ $('cp').textContent='복사됨 ✓'; setTimeout(()=>$('cp').textContent='복사',1500); };
-    try{ navigator.clipboard.writeText(ACC).then(f).catch(()=>alert(ACC)); }catch(e){ alert(ACC); }
-  });
-
-  $('p-pay').querySelectorAll('[data-pay-desc]').forEach(inp=>{
-    inp.addEventListener('input', ()=>{ state.monthlyPay[Number(inp.dataset.payDesc)][1] = inp.value; saveState(); });
-  });
-
-  $('p-pay').querySelectorAll('[data-pay-amt]').forEach(inp=>{
-    inp.addEventListener('input', ()=>{
-      const idx = Number(inp.dataset.payAmt);
-      const v = inp.value.trim();
-      state.monthlyPay[idx][2] = v === '' ? null : Number(v);
-      saveState();
-      const nextPaySum = state.monthlyPay.reduce((t, r) => t + (r[2] == null || isNaN(r[2]) ? 0 : Number(r[2])), 0);
-      $('payTotalDisplay').textContent = won(nextPaySum);
-    });
-  });
-
-  $('p-pay').querySelectorAll('[data-post-amt]').forEach(inp=>{
-    inp.addEventListener('input', ()=>{
-      const idx = Number(inp.dataset.postAmt);
-      const v = inp.value.trim();
-      state.postPay[idx][1] = v === '' ? null : Number(v);
-      saveState();
-      const nextPostSum = state.postPay.reduce((t, r) => t + (r[1] == null || isNaN(r[1]) ? 0 : Number(r[1])), 0);
-      $('postTotalDisplay').textContent = won(nextPostSum);
-    });
-  });
-
-  $('p-pay').querySelectorAll('[data-post-note]').forEach(inp=>{
-    inp.addEventListener('input', ()=>{
-      state.postPay[Number(inp.dataset.postNote)][2] = inp.value;
-      saveState();
-    });
-  });
-
-  $('p-pay').querySelectorAll('[data-post-del]').forEach(btn=>{
-    btn.addEventListener('click', ()=>{
-      state.postPay.splice(Number(btn.dataset.postDel), 1);
-      saveState();
-      renderPay();
-    });
-  });
-
-  $('addPostBtn').addEventListener('click', ()=>{
-    const n = $('newPostName').value.trim();
-    if(!n) return;
-    const rawAmt = $('newPostAmt').value.trim();
-    const amt = rawAmt === '' ? null : Number(rawAmt);
-    const note = $('newPostNote').value.trim();
-    state.postPay.push([n, amt, note]);
-    saveState();
-    renderPay();
-  });
-
-  $('dlHtmlPay').addEventListener('click', exportHtmlWithState);
-}
-
-function exportHtmlWithState(){
-  const serialized = JSON.stringify(state).replace(/</g, '\\u003c');
-  const updated = guideSource.replace(/^const EMBEDDED_STATE = .*;$/m,
-    () => 'const EMBEDDED_STATE = ' + serialized + ';');
-  const blob = new Blob(['<!DOCTYPE html>\n' + updated], { type: 'text/html;charset=utf-8' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'index.html';
-  a.click();
-  URL.revokeObjectURL(a.href);
-}
 
 // 8. 이동경로 & 지도
 const lo=(a,b)=>[14*(a-110)+16,15.5*(-10-b)+16];
@@ -1481,38 +1079,116 @@ photoViewer.addEventListener('click', event => {
 });
 photoViewer.addEventListener('close', () => enlargedPhoto.removeAttribute('src'));
 
-(() => {
- const embeddedUrl = ''; // DEPLOYMENT_URL
- const storageKey='australia-trip-sheet-webapp-v1';
- let url=embeddedUrl;
- try{url=url||localStorage.getItem(storageKey)||''}catch{}
- const valid=u=>/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u);
- if(!valid(url))url='';
- const tabs={budget:['전체예산',1721894046],pay:['정산',1763678040],pack:['사전 준비물',1675355772]};
- let frame;
- function openTab(k){
-   frame?.remove();
-   if(!Object.hasOwn(tabs,k))return;
-   const [name,gid]=tabs[k],pane=document.getElementById('p-'+k);
-   pane.innerHTML='<div class="card"><div class="sub-h"></div><p class="sync-note"></p><p><a class="route-link source" target="_blank" rel="noopener">원본 시트 열기 ↗</a></p><div class="sheet-view"></div><details><summary>구글 시트 연결 설정</summary><p>설치 안내에 따라 발급받은 웹 앱 주소를 입력하세요.</p><input type="url" class="edit-input endpoint" aria-label="구글 웹 앱 주소" placeholder="https://script.google.com/macros/s/…/exec" style="width:min(100%,520px)"><button class="btn-mini connect">연결 주소 적용</button> <button class="btn-mini download">연결 주소가 포함된 HTML 저장</button><p role="status" class="result"></p></details></div>';
-   const q=s=>pane.querySelector(s);
-   q('.sub-h').textContent=name;q('.source').href='https://docs.google.com/spreadsheets/d/1hpnbhthThQM-QG8mRACi4-Ngr1sDecoWQn5lhYj-JF8/edit?gid='+gid+'#gid='+gid;
-   q('.endpoint').value=url;q('.download').disabled=!url;
-   q('.connect').onclick=()=>{const next=q('.endpoint').value.trim();
-     if(!valid(next)){q('.result').textContent='배포 주소는 script.google.com으로 시작하고 /exec로 끝나야 합니다.';return}
-     url=next;try{localStorage.setItem(storageKey,url)}catch{}openTab(k)};
-   q('.download').onclick=()=>{
-     const source=guideSource.replace("const embeddedUrl = ''; // DEPLOYMENT_URL","const embeddedUrl = '"+url+"'; // DEPLOYMENT_URL")
-       .replace(/const embeddedUrl = 'https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec'; \/\/ DEPLOYMENT_URL/,"const embeddedUrl = '"+url+"'; // DEPLOYMENT_URL");
-     const link=document.createElement('a'),blob=URL.createObjectURL(new Blob(['<!doctype html>\n',source],{type:'text/html;charset=utf-8'}));link.href=blob;link.download='index.html';link.click();setTimeout(()=>URL.revokeObjectURL(blob),1000);
-   };
-   if(!url){q('.sync-note').textContent='연결 대기 중 · 최초 1회 웹 앱 주소를 등록해 주세요.';q('details').open=true;return}
-   const destination=url+'?tab='+k;
-   q('.sync-note').textContent='셀을 선택하고 저장하면 원본에 반영됩니다. 시트 변경 사항은 편집을 마친 뒤 15초 간격으로 확인합니다.';
-   const link=document.createElement('a');link.textContent='편집창 새 창에서 열기 ↗';link.className='route-link';link.href=destination;link.target='_blank';link.rel='noopener';
-   q('.source').after(document.createTextNode('　'),link);frame=document.createElement('iframe');frame.title=name+' 편집';frame.src=destination;frame.style='width:100%;height:72vh;border:1px solid #bfccd5;border-radius:12px;background:white';q('.sheet-view').append(frame);
+(()=>{
+const sheets=[{"name":"사전 준비물","menu":"pack","label":"사전 준비물","gid":"1675355772"},{"name":"전체예산","menu":"budget","label":"전체예산","gid":"1721894046"},{"name":"전체정산(TOTAL)","menu":"pay","label":"전체 정산","gid":"1219347897"}];
+const initial={"사전 준비물":[["\u003c사전 준비물>"],["품목","용량 및 갯수","가져올 사람","용도 및 조건"],["와사비","1개","","스테이크"],["간장","1개"],["고춧가루","1팩"],["자른당면","1팩"],["참기름","1개","","비빔밥"],["누룽지","여러 개","","누룽지탕 (고기 성분·스프 불가, 컵라면 X)"],["고추장(일반)","1개","","우동볶이 및 기타"],["김자반","3개","","비빔밥"],["캔김치(일반/볶음김치)","1인 6개","","김치볶음밥"],["깻잎캔·콩자반·무말랭이 등 식물성","1인 4개","","반찬"],["세탁세제 (가루/시트지)","1개","","담당: 미식여행"],["비상약","전체","","전원"],["\u003c필수 준비물>"],["여권"],["여권사본 및 여권사진 2매"],["항공권 이티켓 인쇄본 또는 캡쳐본"],["트래블카드 및 신용카드 (가급적 마스터/비자)"],["개인 세면용품"],["속옷 & 양말 (4~5일 기준, 세탁기 사용 가능)"],["비상약 (타이레놀, 지사제, 감기약, 반창고, 소화제, 각자 먹는 약 등)"],["선크림, 모자, 선글라스, 팔토시"],["수영복 또는 래시가드"],["개인 스노쿨링 마스크 & 스노쿨 (로트네스트 오리발만 현장 대여 시 필수)"],["우산 또는 양산"],["얇은 경량 파카 또는 플리스"],["바람막이 점퍼"],["긴팔, 긴바지"],["반팔, 반바지"],["멀티 어댑터 (필수)"]],"전체예산":[["전체 예산"],["렌트카 (사전납부)","46689","트립닷컴 · 사전결제 · 전체 280,134원","1인당 가격(한화)","전체 가격(호주달러)","1인당 가격(호주달러)","카테고리","예약처","결제일"],["렌트카 (현지납부)","15410","트립닷컴 · 현지결제 · 98AUD · 전체 92,461원","#VALUE!","","","교통","트립닷컴","사전결제"],["풀커버리지 보험 (렌트카)","7360","렌탈커버닷컴 · 사전결제 · 18AUD · 전체 44,157원","15410.16667","","","교통","트립닷컴","현지결제","92461"],["운전자 추가","2867","현장결제 · 전체 17,204원","#VALUE!","18AUD","","교통","렌탈커버닷컴","사전결제"],["유류비","13333","현지 · 전체 80,000원","#VALUE!","","","교통","현지","현장결제"],["태즈메이니아 홀리데이 차량 패스","15000","트립닷컴 · 전체 90,000원","#VALUE!","","","교통","현지","현지"],["블루마운틴 당일 여행 (왕복 기차+우버+식사+차)","55000","트립닷컴","#VALUE!","","","패스","트립닷컴","트립닷컴"],["보노롱 와일드라이프 보호구역 입장권","31244","트립닷컴 · 사전예약 · 전체 187,466원 (웜뱃 체험 2인은 별도 정산)","55000","","","투어","트립닷컴","트립닷컴"],["씨닉월드 디스커버리 패스","62739","트립닷컴 · 64AUD","#VALUE!","","","티켓","트립닷컴","사전예약"],["서호주 북부 피나클스 당일 별빛투어","176140","트립닷컴","62739","","","티켓","트립닷컴","트립닷컴"],["로트네스트섬 왕복페리","53893","2/15 B Shed ↔ Thomson Bay 왕복 페리","176140","","","투어","트립닷컴","트립닷컴"],["로트네스트섬 버스","","현지 결제 (Island Explorer)","53893","","","티켓","로트네스트 웹사이트"],["시드니 공항→시내 (맥시 택시)","17076","현지 · 전체 85,382원","","","","투어","로트네스트 웹사이트"],["숙소→시드니 공항 (우버 2대)","20000","현지","17076","","","교통","현지","현지"],["멜버른 공항→숙소 (우버)","21667","현지 · 전체 130,000원","20000","","","교통","현지","현지"],["숙소→멜버른 공항 (우버)","21667","현지 · 전체 130,000원","#VALUE!","","","교통","현지","현지"],["퍼스 공항→숙소 (우버)","15000","현지 · 전체 90,000원","#VALUE!","","","교통","현지","현지"],["숙소→퍼스 공항 (우버)","15000","현지 · 전체 90,000원","#VALUE!","","","교통","현지","현지"],["국내선 시드니→멜버른 (콴타스)","180693","사전발권 완료 · 전체 903,465원","#VALUE!","","","교통","현지","현지"],["국내선 멜버른→호바트 (젯스타)","130021","사전발권 완료 · 전체 780,123원","#VALUE!","","","항공","콴타스","사전발권완료"],["국내선 호바트→퍼스 (콴타스)","470689","사전발권 완료 · 전체 2,824,136원","#VALUE!","","","항공","젯스타","사전발권완료"],["숙박비","1171793","전체 일정 · 사전예약","#VALUE!","","","항공","콴타스","사전발권완료"],["마트 장보기","400000","현지 (예상)","1171793","","","숙박","","사전예약"],["외식비","500000","현지 (예상)","400000","","","식비","현지","현지"],["항공료","1400000","사전발권","500000","","","","현지","현지"],["","","","1400000","","","","","사전발권"],["","","","#VALUE!"],[],[],[],[],[],[],["","","","1인당 478700원","식사 및 1박 포함"],["","","","약 20~30만원"]],"전체정산(TOTAL)":[[],["정산 월","금액","항목"],["10월","835452","호주 국내선 3개, 렌트카 사전선납, 풀커버보험"],["11월"],["12웛"],["1월"],["2월"],[],[],["정산계좌"],["국민은행 629302-01-143664 권민철 또는 카카오페이"]]};
+const storeKey='au-guide-three-sheet-v1-1hpnbhth';
+let records=initial;
+try{
+ const cached=JSON.parse(localStorage.getItem(storeKey));
+ if(cached && Object.keys(cached).length===sheets.length && sheets.every(({name})=>Array.isArray(cached[name])&&cached[name].every(row=>Array.isArray(row)&&row.every(s=>typeof s==='string'))))records=cached;
+}catch{}
+
+const cellText=v=>String(v??'').trim();
+const vals=row=>row.map(cellText).filter(Boolean);
+const text=v=>esc(v).replace(/https?:\/\/[^\s<]+/g,link=>'<a class="route-link" target="_blank" rel="noopener noreferrer" href="'+link+'">'+link+'</a>');
+const card=(title,body)=>'<article class="card"><div class="sub-h">'+esc(title)+'</div>'+body+'</article>';
+const item=(title,detail='',right='')=>'<div class="item read-row"><div class="item-main"><b>'+text(title)+'</b>'+(detail?'<div class="dd">'+text(detail)+'</div>':'')+'</div>'+(right?'<span class="read-value">'+text(right)+'</span>':'')+'</div>';
+const value=n=>Number.isFinite(Number(String(n).replace(/,/g,'')))&&String(n).trim()!==''?Number(String(n).replace(/,/g,'')).toLocaleString('ko-KR',{maximumFractionDigits:2}):String(n??'');
+const krw=v=>cellText(v)&&/^-?[\d,.]+$/.test(cellText(v))?value(v)+'원':cellText(v);
+const nonempty=rows=>rows.filter(r=>vals(r).length);
+function labeled(r,headers,omit=[]){return r.map((v,i)=>cellText(v)&&!omit.includes(i)?(headers[i]?headers[i]+'  ':'')+v:'').filter(Boolean).join('\n')}
+function budget(rows){
+ const body=rows.slice(1).filter(r=>r[0]).map(r=>item(r[0],r[2],krw(r[1]))).join('');
+ const sum=rows.slice(1).filter(r=>r[0]&&r[1]&&!/합계|총계/.test(r[0])).reduce((s,r)=>s+(Number(r[1].replace(/,/g,''))||0),0);
+ const extra=rows.map(r=>r.slice(3));
+ return card('💰 1인당 예상 예산',body+'<div class="tot"><span>1인당 총예산</span><span>'+won(sum)+'</span></div>')+card('예산 세부 자료','<details><summary>추가 열 보기</summary>'+nonempty(extra.slice(2)).map(r=>item(labeled(r,extra[1]||[]))).join('')+'</details>');
+}
+function pack(rows){
+ let heading='🍚 공용 사전 준비물',body='',out='',checklist=false;
+ for(const r of nonempty(rows)){
+  if(/^<.*>$/.test(r[0])){
+   if(body)out+=card(heading,body);body='';const name=r[0].slice(1,-1);
+   checklist=name.includes('필수');heading=checklist?'✅ '+name+' 체크리스트':name==='사전 준비물'?'🍚 공용 사전 준비물':name;
+  }else if(r[0]!=='품목'){
+   if(checklist)body+='<div class="item"><span aria-hidden="true">☐</span><span class="item-main">'+text(vals(r).join(' · '))+'</span></div>';
+   else body+='<div class="item"><div class="item-main"><b>'+text(r[0])+'</b>'+(r[1]?' <span class="dd">('+text(r[1])+')</span>':'')+(vals(r.slice(3)).length?'<br><span class="dd">'+text(vals(r.slice(3)).join(' · '))+'</span>':'')+'</div><div class="amt-wrap"><strong>'+text(r[2]||'')+'</strong></div></div>';
+  }
  }
- document.querySelectorAll('button.tab').forEach(b=>b.addEventListener('click',()=>openTab(b.dataset.t)));
+ return out+card(heading,body)+'<div class="warn">💡 숙소별 비품은 예약한 객실 안내를 확인하세요.</div>';
+}
+function totalSettlement(rows){
+ const cleaned=nonempty(rows),head=cleaned.findIndex(r=>r[0]?.includes('정산')&&r[1]?.includes('금액'));
+ const entries=head<0?cleaned:cleaned.slice(head+1);
+ const bankAt=entries.findIndex(r=>/정산\s*계좌/.test(r[0]||''));
+ const months=bankAt<0?entries:entries.slice(0,bankAt);
+ const account=bankAt<0?'':entries.slice(bankAt).map((r,i)=>vals(i?r:r.slice(1)).join(' · ')).filter(Boolean).join(' · ');
+ const [bankText,...paymentNote]=account.split(/\s+또는\s+/);
+ const bank=bankAt<0?'':'<div class="bank"><div style="font-size:12px;opacity:.88">사전 정산 계좌</div><div style="font-size:17px;font-weight:800;margin-top:2px">호주 여행 정산 전용 계좌</div><div class="acc"><span id="bank-number">'+esc(bankText)+'</span>'+(bankText?'<button type="button" class="cp" id="copy-bank">복사</button>':'')+'</div>'+(paymentNote.length?'<div style="font-size:12px;opacity:.88;margin-top:8px">또는 '+esc(paymentNote.join(' 또는 '))+'</div>':'')+'</div>';
+ const body=months.map(r=>item(r[0],vals(r.slice(2)).join(' · '),krw(r[1]))).join('');
+ const sum=months.filter(r=>!/합계|총계/.test(r[0]||'')).reduce((sum,r)=>sum+(Number((r[1]||'').replace(/,/g,''))||0),0);
+ return bank+card('🗓️ 월별 정산 내역',body+'<div class="tot"><span>사전 정산 누적 합계</span><span>'+won(sum)+'</span></div>');
+}
+$('p-pay').addEventListener('click',async e=>{
+ if(e.target.id!=='copy-bank')return;
+ const number=$('bank-number').textContent;
+ try{await navigator.clipboard.writeText(number);e.target.textContent='복사됨 ✓';setTimeout(()=>e.target.textContent='복사',1500)}catch{window.prompt('계좌 정보를 복사하세요.',number)}
+});
+const renderers={pack,budget,pay:totalSettlement};
+function render(){
+ for(const s of sheets){
+ const rows=records[s.name];
+ $('p-'+s.menu).innerHTML=nonempty(rows).length?renderers[s.menu](rows):card(s.label,'<p class="dd">아직 등록된 내용이 없습니다.</p>');
+ }
+}
+render();
+function parseCSV(csv){
+ const rows=[];let row=[],field='',quoted=false;csv=csv.replace(/^\uFEFF/,'');
+ for(let i=0;i<csv.length;i++){const c=csv[i];if(c==='"'){if(quoted&&csv[i+1]==='"'){field+='"';i++}else quoted=!quoted}
+ else if(!quoted&&c===','){row.push(field);field=''}
+ else if(!quoted&&(c==='\r'||c==='\n')){if(c==='\r'&&csv[i+1]==='\n')i++;row.push(field);rows.push(row);row=[];field=''}
+ else field+=c}
+ if(quoted)throw Error('CSV 형식 오류');if(row.length||field)rows.push([...row,field]);return rows;
+}
+const book='https://docs.google.com/spreadsheets/d/1hpnbhthThQM-QG8mRACi4-Ngr1sDecoWQn5lhYj-JF8';
+function readViaGoogleQuery(s){
+ return new Promise((resolve,reject)=>{
+  const frame=document.createElement('iframe');frame.hidden=true;frame.setAttribute('sandbox','allow-scripts');frame.title='시트 데이터 수신';
+  const cleanup=()=>{clearTimeout(timer);window.removeEventListener('message',receive);frame.remove()};
+  function receive(event){
+   if(event.source!==frame.contentWindow)return;
+   const result=event.data;
+   cleanup();
+   if(Array.isArray(result)&&result.every(row=>Array.isArray(row)&&row.every(v=>typeof v==='string')))resolve(result);
+   else reject(Error('시트 응답 오류'));
+  }
+  const timer=setTimeout(()=>{cleanup();reject(Error('응답 시간 초과'))},16000);
+  const source=book+'/gviz/tq?gid='+s.gid+'&headers=0&tqx=responseHandler:deliver&cache='+Date.now();
+  const inline="function deliver(x){try{if(x.status!=='ok')throw 0;var rows=x.table.rows.map(function(r){return (r.c||[]).map(function(c){return !c?'':String(c.f!=null?c.f:c.v==null?'':c.v)})});parent.postMessage(rows,'*')}catch(e){parent.postMessage(null,'*')}}";
+  const end='</scr'+'ipt>';
+  frame.srcdoc='<meta charset="utf-8"><script>'+inline+end+'<script src="'+source.replace(/&/g,'&amp;')+'" onerror="parent.postMessage(null,\'*\')">'+end;
+  window.addEventListener('message',receive);document.body.append(frame);
+ });
+}
+
+async function read(s){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),22000);
+ try{const response=await fetch(book+'/export?format=csv&gid='+s.gid+'&t='+Date.now(),{credentials:'omit',signal:controller.signal,referrerPolicy:'no-referrer'});
+ if(!response.ok||!/csv/i.test(response.headers.get('content-type')||''))throw Error('읽기 실패');
+ return parseCSV(await response.text())}catch{return await readViaGoogleQuery(s)}finally{clearTimeout(timer)}
+}
+const btn=$('import-sheets'),status=$('import-result');
+btn.onclick=async()=>{
+ if(btn.disabled)return;btn.disabled=true;let done=0,next=0;const imported={},failed=[];
+ const progress=()=>{btn.textContent='불러오는 중 '+done+' / '+sheets.length};progress();status.hidden=true;
+ async function worker(){while(next<sheets.length){const s=sheets[next++];try{imported[s.name]=await read(s)}catch{failed.push(s.label)}done++;progress()}}
+ try{await Promise.all(Array.from({length:4},worker));
+ records={...records,...imported};render();let cache=true;
+ try{if(Object.keys(imported).length)localStorage.setItem(storeKey,JSON.stringify(records))}catch{cache=false}
+ status.textContent=failed.length?'불러온 시트 '+Object.keys(imported).length+'개 · 기존 내용을 유지한 시트: '+failed.join(', '):'3개 시트를 업데이트했습니다 · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+ if(!cache)status.textContent+=' · 이 브라우저는 새로고침 후 저장을 지원하지 않습니다.';
+ }finally{btn.disabled=false;btn.textContent='구글시트 데이터 불러오기';status.hidden=false}
+};
 })();
 
 </script>
