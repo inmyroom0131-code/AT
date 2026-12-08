@@ -1158,6 +1158,32 @@ function parseCSV(csv){
  if(quoted)throw Error('CSV 형식 오류');if(row.length||field)rows.push([...row,field]);return rows;
 }
 const book='https://docs.google.com/spreadsheets/d/1hpnbhthThQM-QG8mRACi4-Ngr1sDecoWQn5lhYj-JF8';
+const gasExecUrl='https://script.google.com/macros/s/AKfycbyS-wHB5UzqOQjCrjmuXZ-hUz0ZLDt_oO2R_dqtivNxsZQRv4SuXzVcgAltkchj4zz5_A/exec';
+
+function readViaGasJsonp(s){
+ return new Promise((resolve,reject)=>{
+  const cbName='__gasSyncCb_'+Date.now()+'_'+Math.floor(Math.random()*1e6);
+  const script=document.createElement('script');
+  const cleanup=()=>{clearTimeout(timer);delete window[cbName];script.remove()};
+  window[cbName]=payload=>{
+   cleanup();
+   try{
+    const rows=(payload&&payload.data&&payload.data[s.name])||(Array.isArray(payload&&payload.rows)?payload.rows:null);
+    if(Array.isArray(rows)&&rows.every(row=>Array.isArray(row))){
+     resolve(rows.map(row=>row.map(v=>v==null?'':String(v))));
+    }else{
+     reject(Error('앱스크립트 JSON 응답 형식 불일치'));
+    }
+   }catch(err){reject(err)}
+  };
+  const timer=setTimeout(()=>{cleanup();reject(Error('앱스크립트 응답 시간 초과'))},16000);
+  const sep=gasExecUrl.includes('?')?'&':'?';
+  script.src=gasExecUrl+sep+'mode=sync&gid='+encodeURIComponent(s.gid)+'&tab='+encodeURIComponent(s.name)+'&callback='+cbName+'&t='+Date.now();
+  script.onerror=()=>{cleanup();reject(Error('앱스크립트 로드 실패'))};
+  document.body.append(script);
+ });
+}
+
 function readViaGoogleQuery(s){
  return new Promise((resolve,reject)=>{
   const frame=document.createElement('iframe');frame.hidden=true;frame.setAttribute('sandbox','allow-scripts');frame.title='시트 데이터 수신';
@@ -1173,30 +1199,52 @@ function readViaGoogleQuery(s){
   const source=book+'/gviz/tq?gid='+s.gid+'&headers=0&tqx=responseHandler:deliver&cache='+Date.now();
   const inline="function deliver(x){try{if(x.status!=='ok')throw 0;var rows=x.table.rows.map(function(r){return (r.c||[]).map(function(c){return !c?'':String(c.f!=null?c.f:c.v==null?'':c.v)})});parent.postMessage(rows,'*')}catch(e){parent.postMessage(null,'*')}}";
   const end='</scr'+'ipt>';
-  frame.srcdoc='<meta charset="utf-8"><script>'+inline+end+'<script src="'+source.replace(/&/g,'&amp;')+'" onerror="parent.postMessage(null,\'*\')">'+end;
+  frame.srcdoc='<meta charset="utf-8"><script>'+inline+end+'<script src="'+source.replace(/&/g,'&amp;')+'" onerror="parent.postMessage(null,'*')">'+end;
   window.addEventListener('message',receive);document.body.append(frame);
  });
 }
 
 async function read(s){
+ try{
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),18000);
+  try{
+   const sep=gasExecUrl.includes('?')?'&':'?';
+   const res=await fetch(gasExecUrl+sep+'mode=sync&gid='+encodeURIComponent(s.gid)+'&tab='+encodeURIComponent(s.name)+'&t='+Date.now(),{credentials:'omit',signal:controller.signal,referrerPolicy:'no-referrer'});
+   if(res.ok){
+    const json=await res.json();
+    const rows=(json&&json.data&&json.data[s.name])||(Array.isArray(json&&json.rows)?json.rows:null);
+    if(Array.isArray(rows)&&rows.every(row=>Array.isArray(row))){
+     return rows.map(row=>row.map(v=>v==null?'':String(v)));
+    }
+   }
+  }finally{clearTimeout(timer)}
+ }catch{}
+ try{return await readViaGasJsonp(s)}catch{}
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),22000);
  try{const response=await fetch(book+'/export?format=csv&gid='+s.gid+'&t='+Date.now(),{credentials:'omit',signal:controller.signal,referrerPolicy:'no-referrer'});
  if(!response.ok||!/csv/i.test(response.headers.get('content-type')||''))throw Error('읽기 실패');
  return parseCSV(await response.text())}catch{return await readViaGoogleQuery(s)}finally{clearTimeout(timer)}
 }
 const btn=$('import-sheets'),status=$('import-result');
-btn.onclick=async()=>{
- if(btn.disabled)return;btn.disabled=true;let done=0,next=0;const imported={},failed=[];
- const progress=()=>{btn.textContent='불러오는 중 '+done+' / '+sheets.length};progress();status.hidden=true;
+let syncing=false;
+async function syncSheets(auto=false){
+ if(syncing)return;syncing=true;if(btn)btn.disabled=true;let done=0,next=0;const imported={},failed=[];
+ const progress=()=>{if(btn)btn.textContent='불러오는 중 '+done+' / '+sheets.length};progress();if(status)status.hidden=true;
  async function worker(){while(next<sheets.length){const s=sheets[next++];try{imported[s.name]=await read(s)}catch{failed.push(s.label)}done++;progress()}}
  try{await Promise.all(Array.from({length:4},worker));
  records={...records,...imported};render();let cache=true;
  try{if(Object.keys(imported).length)localStorage.setItem(storeKey,JSON.stringify(records))}catch{cache=false}
- status.textContent=failed.length?'불러온 시트 '+Object.keys(imported).length+'개 · 기존 내용을 유지한 시트: '+failed.join(', '):'3개 시트를 업데이트했습니다 · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
- if(!cache)status.textContent+=' · 이 브라우저는 새로고침 후 저장을 지원하지 않습니다.';
- }finally{btn.disabled=false;btn.textContent='구글시트 데이터 불러오기';status.hidden=false}
-};
-})();
+ if(status){
+  const prefix=auto?'자동 동기화 · ':'';
+  status.textContent=failed.length?prefix+'불러온 시트 '+Object.keys(imported).length+'개 · 기존 내용을 유지한 시트: '+failed.join(', '):prefix+'3개 시트를 업데이트했습니다 · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'});
+  if(!cache)status.textContent+=' · 이 브라우저는 새로고침 후 저장을 지원하지 않습니다.';
+  status.hidden=false;
+ }
+ }finally{syncing=false;if(btn){btn.disabled=false;btn.textContent='구글시트 데이터 불러오기'}}
+}
+if(btn)btn.onclick=()=>syncSheets(false);
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>syncSheets(true));
+else syncSheets(true);})();
 
 </script>
 </body>
